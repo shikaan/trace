@@ -1,0 +1,68 @@
+trace
+=====
+
+Single-header POSIX C99 library that prints human-readable stack traces.
+
+  - Two files: trace.h and trace.c. Copy them into your project.
+  - Uses atos on macOS and addr2line on Linux to resolve symbols.
+  - Falls back to backtrace_symbols when neither tool is available.
+  - Compiles with -std=c99 but depends on POSIX extensions (dlfcn.h,
+    execinfo.h, popen). Not strictly ANSI C99.
+  - Calls are no-ops in release builds (NDEBUG defined, DEBUG not defined).
+
+
+Usage
+-----
+
+  #include "trace.h"
+
+  void fail(void) {
+    stacktrace();  // prints stack trace to stderr
+  }
+
+Output looks like:
+
+  trace at example.c:4
+    at 0x100003f20 fail (example.c:4)
+    at 0x100003f54 foo (example.c:7)
+    at 0x100003f68 main (example.c:9)
+
+
+Integration
+-----------
+
+Copy trace.h and trace.c into your source tree and compile trace.c
+alongside your other files.
+
+Debug builds must define DEBUG or leave NDEBUG undefined. When NDEBUG
+is defined and DEBUG is not, stacktrace() and stacktraceat() expand to
+no-ops and trace.c does not need to be compiled.
+
+Compile trace.c with -g for debug symbols:
+
+  cc -std=c99 -g -c trace.c -o trace.o
+
+Link trace.o into your binary:
+
+  cc -std=c99 -g -o myprogram myprogram.c trace.o
+
+
+Platform Notes
+--------------
+
+macOS (arm64)
+  - Requires atos, which ships with Xcode Command Line Tools.
+  - Compile with -g to get file and line information.
+  - When atos is not found, falls back to raw addresses and symbol names.
+
+Linux (aarch64)
+  - Requires addr2line, typically provided by binutils.
+  - Compile with -g to get file and line information.
+  - Pass -rdynamic when linking to make function names visible to
+    backtrace_symbols (used in the fallback path):
+      cc -g -rdynamic -o myprogram myprogram.c trace.o -ldl
+
+License
+-------
+
+MIT
